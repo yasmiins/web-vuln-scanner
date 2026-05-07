@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "web-vuln-scanner"
+version = "0.1.0"
+description = "A small CLI scanner that probes a target web app for SQLi, stored XSS, IDOR, and auth flaws."
+requires-python = ">=3.12"
+dependencies = [
+    "click>=8.1",
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "responses>=0.25",
+]
+
+[project.scripts]
+web-vuln-scanner = "web_vuln_scanner.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["web_vuln_scanner*"]
+exclude = ["tests*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
