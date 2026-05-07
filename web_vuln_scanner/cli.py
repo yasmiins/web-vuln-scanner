@@ -6,10 +6,13 @@ from pathlib import Path
 
 import click
 
+from .modules.sqli import SqlInjectionModule
 from .report import has_blocking, render_json, render_text
 from .scanner import Scanner
 
-ALL_MODULES: dict = {}
+ALL_MODULES = {
+    "sqli": SqlInjectionModule,
+}
 
 
 def _build_modules(selected: tuple[str, ...]) -> list:
