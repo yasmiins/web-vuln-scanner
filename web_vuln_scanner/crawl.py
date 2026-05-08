@@ -52,6 +52,18 @@ class CrawlResult:
 
 _SKIP_SCHEMES = {"mailto", "javascript", "tel", "data"}
 
+# Path segments that almost always trigger a destructive or session-breaking
+# action when GET'd. Following them as part of a crawl is harmful: /logout
+# kills any authenticated session we're scanning under, and account-deletion
+# style links can wreck the test target. Matched against exact path segments
+# (case-insensitive), so e.g. /faqs/logout-help is still allowed.
+_DESTRUCTIVE_PATH_SEGMENTS = {"logout", "signout", "sign-out", "log-out"}
+
+
+def _is_destructive_link(url: str) -> bool:
+    path = urlparse(url).path.lower()
+    return any(seg in _DESTRUCTIVE_PATH_SEGMENTS for seg in path.split("/") if seg)
+
 
 def _same_host(url: str, host: str) -> bool:
     return urlparse(url).netloc == host
@@ -86,7 +98,7 @@ def _extract_forms(base_url: str, html: str) -> list[Form]:
     return forms
 
 
-def _extract_links(base_url: str, html: str) -> list[str]:
+def extract_links(base_url: str, html: str) -> list[str]:
     soup = BeautifulSoup(html, "html.parser")
     out = []
     for a in soup.find_all("a", href=True):
@@ -97,7 +109,10 @@ def _extract_links(base_url: str, html: str) -> list[str]:
         if scheme and scheme not in {"http", "https"}:
             if scheme in _SKIP_SCHEMES:
                 continue
-        out.append(_normalize(urljoin(base_url, href)))
+        full = _normalize(urljoin(base_url, href))
+        if _is_destructive_link(full):
+            continue
+        out.append(full)
     return out
 
 
@@ -147,7 +162,7 @@ def discover(session: ScanSession, max_pages: int = 20, max_depth: int = 2) -> C
         if depth >= max_depth:
             continue
 
-        for link in _extract_links(url, resp.text):
+        for link in extract_links(url, resp.text):
             if not _same_host(link, host):
                 continue
             # Add param-bearing links explicitly even if we won't visit them.
