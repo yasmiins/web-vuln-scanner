@@ -21,8 +21,10 @@ pip install -e ".[dev]"
 
 ```bash
 web-vuln-scanner --url <target>
-web-vuln-scanner --url <target> --json scan.json -v
+web-vuln-scanner --url <target> --login-url <login-url> --login-username <username> --login-password <password> -v
 ```
+
+Authenticated scanning is recommended for full coverage — unauthenticated scans will miss any vulnerability behind a login wall, including stored XSS and IDOR on protected endpoints.
 
 **Testing against [vuln-lab](https://github.com/yasmiins/vuln-lab)**
 
@@ -34,13 +36,21 @@ cd ../vuln-lab
 python app.py
 
 # 2. Run the scanner in a separate terminal
-web-vuln-scanner --url http://localhost:5000 -v
+web-vuln-scanner --url http://localhost:5000 \
+  --login-url http://localhost:5000/login \
+  --login-username <username> \
+  --login-password <password> \
+  -v
 ```
 
 To write results to JSON as well:
 
 ```bash
-web-vuln-scanner --url http://localhost:5000 --json scan.json -v
+web-vuln-scanner --url http://localhost:5000 \
+  --login-url http://localhost:5000/login \
+  --login-username <username> \
+  --login-password <password> \
+  --json scan.json -v
 ```
 
 ## Options
@@ -48,6 +58,9 @@ web-vuln-scanner --url http://localhost:5000 --json scan.json -v
 | Flag | Default | Description |
 |---|---|---|
 | `--url` | required | Target base URL |
+| `--login-url` | off | URL of the login form |
+| `--login-username` | off | Username to authenticate with |
+| `--login-password` | off | Password to authenticate with |
 | `--module` | all | Restrict which modules run (e.g. `--module sqli`) |
 | `--json PATH` | off | Write JSON report to PATH |
 | `--timeout` | 10s | HTTP request timeout |

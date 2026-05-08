@@ -8,7 +8,7 @@ import click
 
 from .modules.sqli import SqlInjectionModule
 from .report import has_blocking, render_json, render_text
-from .scanner import Scanner
+from .scanner import LoginConfig, Scanner
 
 ALL_MODULES = {
     "sqli": SqlInjectionModule,
@@ -22,6 +22,29 @@ def _build_modules(selected: tuple[str, ...]) -> list:
     if unknown:
         raise click.BadParameter(f"unknown module(s): {', '.join(sorted(unknown))}")
     return [ALL_MODULES[name]() for name in selected]
+
+
+def _build_login(
+    url: str | None,
+    username: str | None,
+    password: str | None,
+    username_field: str,
+    password_field: str,
+) -> LoginConfig | None:
+    provided = {"--login-url": url, "--login-username": username, "--login-password": password}
+    set_flags = [name for name, val in provided.items() if val]
+    if not set_flags:
+        return None
+    if len(set_flags) < 3:
+        missing = [name for name, val in provided.items() if not val]
+        raise click.BadParameter(
+            f"login requires all of --login-url, --login-username, --login-password "
+            f"(missing: {', '.join(missing)})"
+        )
+    return LoginConfig(
+        url=url, username=username, password=password,
+        username_field=username_field, password_field=password_field,
+    )
 
 
 @click.command()
@@ -40,6 +63,11 @@ def _build_modules(selected: tuple[str, ...]) -> list:
          "tested; registration, login, and other forms with password fields are skipped "
          "to avoid spamming them with garbage payloads.",
 )
+@click.option("--login-url", help="URL of a login form; pass with --login-username/--login-password to scan as an authenticated user.")
+@click.option("--login-username", help="Username for login.")
+@click.option("--login-password", help="Password for login.")
+@click.option("--login-username-field", default="username", show_default=True, help="Form field name for the username.")
+@click.option("--login-password-field", default="password", show_default=True, help="Form field name for the password.")
 @click.option("-v", "--verbose", is_flag=True, help="Verbose logging.")
 def main(
     url: str,
@@ -48,6 +76,11 @@ def main(
     timeout: float,
     max_pages: int,
     test_all_forms: bool,
+    login_url: str | None,
+    login_username: str | None,
+    login_password: str | None,
+    login_username_field: str,
+    login_password_field: str,
     verbose: bool,
 ) -> None:
     """Scan a target web application for common vulnerabilities."""
@@ -56,9 +89,13 @@ def main(
         format="%(levelname)s %(name)s: %(message)s",
     )
 
+    login = _build_login(
+        login_url, login_username, login_password,
+        login_username_field, login_password_field,
+    )
     module_instances = _build_modules(modules)
     scanner = Scanner(module_instances, timeout=timeout, max_pages=max_pages)
-    findings = scanner.run(url, options={"test_all_forms": test_all_forms})
+    findings = scanner.run(url, options={"test_all_forms": test_all_forms}, login=login)
 
     click.echo(render_text(findings))
 

@@ -19,6 +19,19 @@ class ScanContext:
     options: dict = field(default_factory=dict)
 
 
+@dataclass
+class LoginConfig:
+    url: str
+    username: str
+    password: str
+    username_field: str = "username"
+    password_field: str = "password"
+
+
+class LoginFailed(RuntimeError):
+    pass
+
+
 class Scanner:
     def __init__(self, modules: list[Module], timeout: float = 10.0, max_pages: int = 20):
         self.modules = modules
@@ -30,8 +43,22 @@ class Scanner:
         target_url: str,
         only_modules: set[str] | None = None,
         options: dict | None = None,
+        login: LoginConfig | None = None,
     ) -> list[Finding]:
         session = ScanSession(target_url, timeout=self.timeout)
+        if login is not None:
+            log.info("logging in at %s as %r", login.url, login.username)
+            ok = session.login(
+                login.url, login.username, login.password,
+                username_field=login.username_field,
+                password_field=login.password_field,
+            )
+            if not ok:
+                raise LoginFailed(
+                    f"login at {login.url} failed — check credentials, login URL, "
+                    "and field names (--login-username-field / --login-password-field)"
+                )
+            log.info("login OK; crawling as %r", login.username)
         log.info("crawling %s", target_url)
         crawl = discover(session, max_pages=self.max_pages)
         log.info(
