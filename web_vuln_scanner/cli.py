@@ -6,6 +6,7 @@ from pathlib import Path
 
 import click
 
+from .modules.auth_flaws import AuthFlawsModule
 from .modules.idor import IdorModule
 from .modules.sqli import SqlInjectionModule
 from .modules.stored_xss import StoredXssModule
@@ -16,6 +17,7 @@ ALL_MODULES = {
     "sqli": SqlInjectionModule,
     "stored_xss": StoredXssModule,
     "idor": IdorModule,
+    "auth_flaws": AuthFlawsModule,
 }
 
 
@@ -97,9 +99,15 @@ def main(
         login_url, login_username, login_password,
         login_username_field, login_password_field,
     )
+    options: dict = {"test_all_forms": test_all_forms}
+    if login is not None:
+        # Some pages are unreachable once logged in (nav doesn't show /login
+        # to authenticated users), so hand modules an explicit hint of where
+        # the login form lives.
+        options["login_url"] = login.url
     module_instances = _build_modules(modules)
     scanner = Scanner(module_instances, timeout=timeout, max_pages=max_pages)
-    findings = scanner.run(url, options={"test_all_forms": test_all_forms}, login=login)
+    findings = scanner.run(url, options=options, login=login)
 
     click.echo(render_text(findings))
 

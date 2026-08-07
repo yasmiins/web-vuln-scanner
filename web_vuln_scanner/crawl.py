@@ -75,7 +75,7 @@ def _normalize(url: str) -> str:
     return url
 
 
-def _extract_forms(base_url: str, html: str) -> list[Form]:
+def extract_forms(base_url: str, html: str) -> list[Form]:
     soup = BeautifulSoup(html, "html.parser")
     forms: list[Form] = []
     for form in soup.find_all("form"):
@@ -153,7 +153,7 @@ def discover(session: ScanSession, max_pages: int = 20, max_depth: int = 2) -> C
                 seen_param_keys.add(key)
                 result.param_urls.append(ParamUrl(url=url, params=params))
 
-        for form in _extract_forms(url, resp.text):
+        for form in extract_forms(url, resp.text):
             form_key = (form.action, form.method, form.input_names)
             if form_key not in seen_forms:
                 seen_forms.add(form_key)
