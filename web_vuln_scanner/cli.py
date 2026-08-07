@@ -6,6 +6,7 @@ from pathlib import Path
 
 import click
 
+from .modules.idor import IdorModule
 from .modules.sqli import SqlInjectionModule
 from .modules.stored_xss import StoredXssModule
 from .report import has_blocking, render_json, render_text
@@ -14,6 +15,7 @@ from .scanner import LoginConfig, Scanner
 ALL_MODULES = {
     "sqli": SqlInjectionModule,
     "stored_xss": StoredXssModule,
+    "idor": IdorModule,
 }
 
 
